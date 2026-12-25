@@ -1,0 +1,7 @@
+# Clock-In Log
+
+| Event     | Timestamp                  | Notes |
+|-----------|----------------------------|-------|
+| Clock in  | 2026-12-25T16:08:50-03:00 | Project setup and reviewing other projects (~30 min, approx) |
+| Clock out | 2026-12-25T16:38:50-03:00 | 30 min |
+| Clock in  | 2026-12-25T16:38:50-03:00 | Session started |
