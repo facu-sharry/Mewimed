@@ -5,13 +5,10 @@
 This will be a **dental medical record integral system**, made primarily for dentists, but
 its foundation should be reusable for a general medical record system as well.
 
-Guiding architecture: *"build a common clinical core — patients, appointments, users,
-notes, files, audit, and permissions — and leave the odontogram and treatments as modules."*
-
-Tech stack:
-- **Frontend:** latest version of **Angular**, using placeholder data from JSON files while
-  the backend is still in development.
-- **Backend:** **Java Spring Boot** (in development).
+**All architecture information** (tech stack & environment, architecture and code
+conventions, code style, security considerations) must be retrieved from
+`dev/design/architecture.md`. Do not write or duplicate architecture information in
+this file.
 
 ## Project conventions & guidelines
 
@@ -36,6 +33,12 @@ Tech stack:
 
 ## Repository layout
 
+- `dev/AGENTS.md` — agent behavior and project conventions.
+- `dev/design/architecture.md` — single source of truth for architecture, tech stack,
+  code conventions, code style, and security considerations.
+- `dev/SRS.md` — software requirements specification.
+- `dev/SocraticAgentMode.md` — default learning-first mode.
+- `dev/clockin.log.md` — worked-time log.
 
 ## Clocking in and out
 
