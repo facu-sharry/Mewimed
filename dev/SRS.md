@@ -10,8 +10,7 @@
 ## 1. Introduction
 
 ### 1.1 Purpose
-Define the requirements for a dental medical record system built primarily for dentists,
-whose clinical core is designed to be reusable as a general medical record system.
+El proposito de este proyecto es brindar un sistema integral de historia clínica odontológica, que permita a los dentistas y personal administrativo gestionar pacientes, citas, notas clínicas, archivos adjuntos, auditoría y permisos de manera eficiente. El sistema está diseñado para ser modular, con un núcleo clínico común reutilizable para otros tipos de registros médicos, y módulos específicos para odontología (odontograma y tratamientos).
 
 ### 1.2 Scope
 The system is split into:
@@ -19,20 +18,30 @@ The system is split into:
 - **Common clinical core:** patients, appointments, users, notes, files, audit, and permissions.
 - **Dental modules:** odontogram and treatments (built on top of the core).
 
-In scope (v1):
+We will gradually develop the app, since im only one developer for now, i will prioritize the core clinical features first, and then add the dental modules. The frontend will be built in Angular and will consume JSON placeholder data until the backend API is ready.
+
+v0.1.0:
 - Patient registry and clinical history profile.
-- Appointment scheduling and status tracking.
 - User accounts with roles and permissions.
-- Notes and file attachments per patient.
 - Audit log of relevant actions.
-- Odontogram and treatment plan modules.
+- Notes and file attachments per patient.
 - Angular frontend backed by JSON placeholder data until the Java Spring Boot API is ready.
+
+v0.2.0:
+- Java Spring Boot backend with REST API endpoints for the core clinical features.
+
+v0.3.0:
+- Odontogram module with tooth-by-tooth charting and history tracking.
+- Appointment scheduling and status tracking.
+- Treatment plan modules.
 
 Out of scope (for now):
 - Billing / invoicing.
 - Insurance claim processing.
 - Laboratory integrations.
 - Native mobile apps.
+- LLM-powered features (e.g., AI-assisted diagnosis or treatment recommendations).
+- Pantalla llamador para teles de espera (waiting room display).
 
 ### 1.3 Intended audience
 Product owner, developers (Angular frontend, Spring Boot backend), QA, and dentists acting
