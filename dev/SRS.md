@@ -10,7 +10,7 @@
 ## 1. Introduction
 
 ### 1.1 Purpose
-El proposito de este proyecto es brindar un sistema integral de historia clínica odontológica, que permita a los dentistas y personal administrativo gestionar pacientes, citas, notas clínicas, archivos adjuntos, auditoría y permisos de manera eficiente. El sistema está diseñado para ser modular, con un núcleo clínico común reutilizable para otros tipos de registros médicos, y módulos específicos para odontología (odontograma y tratamientos).
+The purpose of this project is to provide a comprehensive dental medical record system that allows dentists and administrative staff to efficiently manage patients, appointments, clinical notes, attachments, audit logs, and permissions. The system is designed to be modular, with a reusable common clinical core for other types of medical records and dentistry-specific modules (odontogram and treatments).
 
 ### 1.2 Scope
 The system is split into:
@@ -41,7 +41,7 @@ Out of scope (for now):
 - Laboratory integrations.
 - Native mobile apps.
 - LLM-powered features (e.g., AI-assisted diagnosis or treatment recommendations).
-- Pantalla llamador para teles de espera (waiting room display).
+- Waiting room queue display (calling screen for waiting-room TVs).
 
 ### 1.3 Intended audience
 Product owner, developers (Angular frontend, Spring Boot backend), QA, and dentists acting
