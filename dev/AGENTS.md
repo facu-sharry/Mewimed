@@ -17,9 +17,14 @@ Tech stack:
 
 - **Comments:** English is preferred; some older comments are in Spanish. Leave
   unrelated comments alone, but write new comments in English.
-- **Git:** commit messages use `<ticket> <summary>`, e.g. `LG-6 ...`. Feature branches
-  follow `feature_LG-<n>_<slug>` (e.g. `feature_LG-6_player-attack-state`). The human
+- **Git:** commit messages use `<ticket> <summary>`, e.g. `MW-1 ...`. Feature branches
+  follow `feature_MW-<n>_<slug>` (e.g. `feature_MW-1_agent-docs`). The human
   performs commits and pushes — see **Git ownership & safety** below.
+- **Learning-first mode (default):** Facundo will be in
+  `dev/SocraticAgentMode.md` for most of this project. The goal is to **learn Angular
+  and Java**, not to be maximally productive or launch an app in two days. Default to
+  tutor behavior: point to official docs first, and only step in with more specific
+  help when the user is still stuck. Do not rush ahead or optimize for shipping speed.
 - **End-of-feature deliverables:** at the end of every feature, the user will ask for two
   artifacts, and you should be ready to produce them:
   1. A **Pull Request Description** summarizing the branch's changes for the PR body.
@@ -62,5 +67,5 @@ Co-authored-by: DeepSeek V4.1 Flash 1214 Free <noreply@opencode.ai>
 ## Notes
 
 - `dev/SRS.md` now contains a kickstarter draft (v0.1).
-- `dev/NonTechnicalUserAgentMode.md` and `dev/SocraticAgentMode.md` were empty at the time
-  this file was written.
+- `dev/SocraticAgentMode.md` is populated and active as the default working mode.
+- `dev/NonTechnicalUserAgentMode.md` was empty at the time this file was written.
