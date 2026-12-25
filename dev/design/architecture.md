@@ -5,8 +5,9 @@
 - **Product:** Mewimed — dental medical record integral system, built primarily for
   dentists, with a clinical core reusable for a general medical record system.
 - **Guiding architecture:** build a common clinical core — patients, appointments,
-  users, notes, files, audit, and permissions — and leave the odontogram and
-  treatments as modules.
+  encounters, users, clinical notes, diagnoses, procedures, clinical requests,
+  attachments, audit, and permissions — and leave the odontogram and treatments as
+  modules.
 - **Frontend:** latest version of **Angular**, using placeholder data from JSON files
   while the backend is still in development.
 - **Backend (in development):** **Java Spring Boot**.
@@ -19,11 +20,74 @@
 
 ### Module boundaries
 
-- **Clinical core (shared, domain-agnostic):** patients, appointments, users, notes,
-  files, audit, permissions. Must not depend on dental-specific concepts.
-- **Dental modules (pluggable):** odontogram and treatments, built on top of the core.
+- **Clinical core (shared, domain-agnostic):** patients, appointments, encounters,
+  users, clinical notes, diagnoses, procedures, clinical requests (referrals and study
+  orders), attachments/files, audit, and permissions. Must not depend on dental-specific
+  concepts.
+- **Dental modules (pluggable):** odontogram, dental findings, treatment plans, and
+  dental procedure catalogs, built on top of the core.
+- **Dependency direction:** dental modules may depend on the core; the core must never
+  depend on dental modules.
+- **Ownership is independent of delivery order:** a capability belongs to the core if it
+  is reusable outside dentistry, even when it is delivered later alongside a dental
+  release (e.g., `Appointment` is core, delivered in v0.3.0 with dental modules).
 - Keep dental-specific types and features isolated behind their own folders/services so
   the core can be reused for general medical records.
+
+### Clinical core modeling conventions
+
+The clinical core must remain specialty-agnostic and reusable for general medical
+records. These conventions apply to requirements, API contracts, and code; do not
+duplicate or bypass them with dental-specific shortcuts.
+
+- **Scheduling is separate from clinical care:**
+  - `Appointment` is the scheduled slot: patient, clinician, date/time, reason, and
+    status (`scheduled`, `confirmed`, `completed`, `cancelled`, `no-show`).
+  - `Encounter` is the clinical contact that actually takes place: patient,
+    clinician(s), date/time, reason for visit, optional link to the `Appointment`
+    (at most one), and optional category/type. Walk-in encounters are allowed without
+    an `Appointment`.
+  - A cancelled or no-show appointment produces no `Encounter`; create an `Encounter`
+    only when care actually happens.
+- **Encounter is the umbrella for clinical activity:** one `Encounter` may contain
+  several items at once or in sequence — clinical notes, diagnoses, performed
+  procedures, referrals/study orders, and attachments. Do **not** create one entity or
+  subclass per "consultation type" (diagnostic consultation, procedure visit, referral
+  visit, etc.). If classification is needed for reporting, use attributes on
+  `Encounter` (`reasonForVisit`, `type`/`category`) and do not make them mutually
+  exclusive.
+- **Core clinical concepts (medical, not dental):**
+  - `ClinicalNote` — timestamped, attributed note attached to an `Encounter`; immutable
+    once saved, with edits creating revisions.
+  - `Diagnosis` — general diagnosis/clinical impression attached to an `Encounter`.
+  - `Procedure` — an action that was actually performed (e.g., cleaning, extraction);
+    may reference a catalog and a generic site/description, but never dental-specific
+    types.
+  - `ClinicalRequest` (FHIR-like `ServiceRequest`) — something requested from another
+    professional or service: a **referral** or a **study order** (complementary
+    diagnostic study), with destination, reason, and status.
+  - `Attachment` — files (images, PDFs, reports) linked to a patient and optionally to
+    an `Encounter` or other record.
+  - `AuditEntry` — immutable action log across the core and modules.
+- **Distinguish planned, requested, performed, and result:** planned = treatment-plan
+  item (not yet done); requested = `ClinicalRequest` (referral or study order);
+  performed = `Procedure` actually carried out; result = report/attachment (e.g., a
+  study result), not a procedure. Do not collapse these states into one entity.
+- **Dental-specific concepts stay in the dental module:** odontogram, tooth-specific
+  findings, tooth designation (`ToothNumber`), tooth surfaces, treatment plans, and
+  dental procedure catalogs. The core must not import or require `ToothNumber`,
+  `ToothSurface`, or other dental types. If a core `Procedure` needs a site, keep it
+  generic; dental details are added by the module through its own relation to the core
+  record.
+- **Avoid speculative grouping:** do not add `EpisodeOfCare`, care teams, or other
+  grouping layers until a concrete requirement needs them (YAGNI). Keep the core model
+  minimal and extend via modules/relations.
+- **Conceptual reference only:** HL7 FHIR helps confirm these boundaries —
+  [Appointment](https://hl7.org/fhir/appointment.html),
+  [Encounter](https://hl7.org/fhir/encounter.html),
+  [Procedure](https://hl7.org/fhir/procedure.html),
+  [ServiceRequest](https://hl7.org/fhir/servicerequest.html). We do not implement FHIR
+  resources or codes unless a requirement demands it.
 
 ### Suggested folder layout (Angular)
 
@@ -32,14 +96,20 @@ src/app/
   core/            # singleton services, auth, interceptors, guards, models shared app-wide
   shared/          # reusable UI components, pipes, directives
   features/
-    patients/
-    appointments/
-    users/
-    notes/
-    files/
-    audit/
-    odontogram/
-    treatments/
+    core/          # specialty-agnostic clinical features
+      patients/
+      appointments/
+      encounters/
+      users/
+      notes/
+      diagnoses/
+      procedures/
+      clinical-requests/
+      files/
+      audit/
+    dental/        # dental modules depend on core, never the reverse
+      odontogram/
+      treatments/
   assets/mock/     # JSON placeholder data mimicking API contracts
 ```
 
@@ -103,6 +173,159 @@ src/app/
 - Consistent REST naming (`/api/v1/patients/{id}`), typed exception handling via
   `@ControllerAdvice`, structured error responses.
 - Use transactions at the service layer; parameterized queries only (Spring Data JPA).
+
+---
+
+## Design principles
+
+- **Start simple, refactor when required (YAGNI):** write the simplest code that
+  satisfies the current requirement; do not add speculative features, layers, or
+  abstractions ahead of need. Refactor once the code proves it is required.
+- **Domain-Driven Design (DDD):** model the domain using **aggregate roots**, **value
+  objects**, **entities**, **repositories**, and **services**; keep domain logic inside
+  the domain model and protect aggregate invariants.
+- **Clean Code and SOLID:** keep functions and classes small, focused, and well named;
+  apply single responsibility, open/closed, Liskov substitution, interface segregation,
+  and dependency inversion.
+- **Depend on interfaces, not concrete classes:** define interfaces for contracts and
+  express dependencies against abstractions rather than concrete implementations.
+
+---
+
+## English naming conventions
+
+Use plain, standard English for code, APIs, database schema, requirement text,
+comments, tests, commit messages, and developer docs. Spanish is reserved for
+user-facing UI copy (primary locale) and official legal/institution names. Use **one
+canonical English term per concept** across UI, API, code, tests, and docs (DDD
+ubiquitous language).
+
+### General rules
+
+- **Prefer natural English over literal translation.** When in doubt, check the false
+  friends table below and keep the term in this document.
+- **Canonical term over synonyms.** Do not alternate between synonyms across layers
+  (e.g., use `appointment` everywhere, not `booking` in one place and `turn` in another).
+  Add new domain terms to this section so the vocabulary stays consistent.
+- **Identifiers are English, ASCII, and accent-free** — no `ñ`, accents, or Spanish words
+  in code identifiers, API paths, JSON keys, enum values, DB names, or translation keys.
+  User-facing Spanish strings belong in localization files.
+- **Keep spelling consistent.** Use the spelling already established in the project docs
+  (e.g., `cancelled`); do not mix variants such as `canceled`/`cancelled`.
+- **Singular for types, plural for collections:** a type/entity is singular
+  (`Patient`, `Appointment`); collections, DB tables, and REST resources are plural
+  (`patients`, `/api/v1/patients`).
+- **No vague domain abbreviations.** Spell out domain terms (`appointment`, `treatment`,
+  `attachment`) in requirements and public APIs. Standard technical acronyms (`API`,
+  `DTO`, `ID`, `PDF`, `PHI`, `RBAC`, `URL`) and requirement area codes (`FR-PAT-01`) are
+  fine.
+- **Names by role, not by pattern:** avoid empty suffixes such as `Manager`, `Helper`,
+  `Util`, `Processor`, `Info`, `Data`, or `Object`. Use domain/role names
+  (`PatientRepository`, `AppointmentSchedulingService`, `ReferralService`, `AuditLogger`).
+  Do not use `I` prefixes for interfaces (`PatientRepository`, not `IPatientRepository`).
+- **Things vs. events vs. actions:** nouns for entities/aggregates/value objects
+  (`Patient`, `Odontogram`, `ToothNumber`); past-tense verbs for domain events
+  (`PatientRegistered`, `AppointmentScheduled`, `ClinicalNoteAmended`); imperative verbs
+  for commands/use cases (`RegisterPatient`, `ScheduleAppointment`).
+- **Time and date fields:** use `birthDate` (not `birthday`), `startAt`/`endAt`,
+  `createdAt`, `updatedAt`; timestamps are ISO 8601/RFC 3339. `birthday` means the
+  anniversary, not the date of birth.
+- **Booleans:** use affirmative names (`active`, `enabled`, `canView`), not negated names
+  (`notActive`, `disabled`); boolean methods read as questions (`isActive()`,
+  `hasAccess()`).
+- **Dates vs. status wording:** status/prose and API enum values must agree. Use
+  lowercase kebab-case for API/DB status values where multi-word: appointment
+  `scheduled`, `confirmed`, `completed`, `cancelled`, `no-show`; treatment `planned`,
+  `in-progress`, `completed`, `cancelled`; patient lifecycle `active`, `archived`.
+- **Database naming:** plural `snake_case` tables (`patients`, `clinical_notes`),
+  `snake_case` columns, `id` primary key, `<entity>_id` foreign keys, and timestamps
+  `created_at`/`updated_at`. Apply the language-specific class/file conventions already
+  defined in the Angular and Java sections above.
+- **Audit action names:** stable lowercase verbs (`create`, `update`, `archive`, `view`,
+  `delete`) so audit entries can be filtered reliably.
+- **Legal and official names:** keep official Spanish names of laws, institutions, and
+  documents with an English gloss on first mention — *Ley 26.529 (Patient Rights Act)*,
+  *historia clínica* (medical record), **AAIP** — rather than translating proper names.
+- **Localization keys:** primary UI language is Spanish, but translation keys and message
+  IDs are English and semantic (`patient.list.title`, `errors.notFound`); Spanish text
+  lives in locale files, not in components or hardcoded strings.
+
+### Canonical domain terms (Spanish → English)
+
+| Spanish / concept | Use in English | Notes |
+|---|---|---|
+| consulta / atención | **encounter** (canonical umbrella); **consultation** / **visit** (informal labels) | `Encounter` is the clinical contact that actually happens. `appointment` is only the scheduled slot. |
+| consulta diagnóstica / mirar y derivar | **diagnostic consultation**, **assessment**, or **dental examination**; then **referral** | Part of an `Encounter`; it can result in a `referred` outcome or a `ClinicalRequest` for referral. |
+| derivar / derivación | **refer** / **referral** | Never `derive` / `derivation` for sending a patient onward. A referral is a kind of `ClinicalRequest`. |
+| derivación / pedido de estudio | **clinical request** (`referral` / **study order**) | A request to another professional/service, modeled as `ClinicalRequest` in the core. |
+| práctica realizada | **procedure** | Only an action that was actually performed; not a planned treatment-plan item or a request. |
+| estudio complementario | **complementary study** / **diagnostic study** | Request = `ClinicalRequest`; result = report/attachment. |
+| historia clínica | **medical record** (or **clinical record**) | Not `clinical history`; `medical history` means the patient's background history/antecedents. |
+| historia clínica odontológica | **dental medical record** | |
+| antecedentes | **medical history** / **background** | `medical history` is past conditions, not the entire record. |
+| odontólogo / odontología | **dentist** / **dentistry** (adjective: **dental**) | `Odontology` is uncommon in everyday English; use `dental`. |
+| odontograma | **odontogram** (UI: **dental chart**) | Keep `odontogram` as the domain term. |
+| turno / cita | **appointment** | Not `shift`, `turn`, or `booking` (choose `appointment` as canonical). |
+| paciente | **patient** | Not `client` or `sick person`. |
+| nota clínica | **clinical note** | Edits create a **revision**/**amendment**; never overwrite the original. |
+| hallazgo | **finding** | E.g., odontogram finding. |
+| tratamiento | **treatment** | Use `treatment plan` for the plan and `treatment` for a procedure/item. |
+| archivo adjunto | **attachment** | Use `file` for raw storage and `attachment` for a file linked to a record. |
+| receta / receta electrónica | **prescription** / **electronic prescription** | Not `recipe`. |
+| teleasistencia | **telehealth** / **telemedicine** | Not `teleassistance`. |
+| auditoría | **audit** / **audit log** | Not `auditory`. |
+| permiso / rol | **permission** / **role** | |
+| usuario / contraseña | **user** / **password** | |
+| fecha de nacimiento | **date of birth** (`birthDate`) | Not `birthday`; `birthDate` matches the SRS model. |
+| dirección | **address** | Not `direction`. |
+| documento / DNI | **national ID** / **ID number** | Use `document` only if matching the current SRS model field; in UI copy say national ID or ID number. |
+| nombre y apellido | **first name** / **last name** (combined: **full name**) | Avoid ambiguous `name` when both are meant. |
+| personal administrativo | **administrative staff** | |
+| estado | **status** | Use `status` for appointment/treatment state. |
+| archivar / eliminar | **archive** / **delete** | `archive` deactivates while preserving the record; `delete` removes data and is generally forbidden for clinical records. |
+| guardia | **emergency department (ED)** | Not `guard`. |
+| consultorio | **dental office** / **treatment room** | |
+| obra social / prepaga | **health insurance** / **insurer** | Not `social work`; use `coverage` for coverage. |
+| facturación | **billing** / **invoicing** | |
+| presupuesto (dental) | **treatment estimate** / **quote** | Use `budget` only for financial planning. |
+| pantalla llamador | **waiting room queue display** | Matches SRS wording; avoid `caller screen` in requirements. |
+| sillón dental | **dental chair** | |
+
+### Common false friends
+
+| Spanish | Don't use | Use instead |
+|---|---|---|
+| derivar (un paciente) | derive | refer |
+| derivación | derivation | referral |
+| historia clínica | clinical history | medical record / clinical record |
+| dirección | direction | address |
+| turno | shift / turn | appointment |
+| receta | recipe | prescription |
+| fecha de nacimiento | birthday | date of birth |
+| actual | actual | current |
+| realizar | realize | perform / complete / carry out |
+| asistir (a una cita) | assist | attend |
+| eventual | eventual | possible / occasional (English `eventual` = final) |
+| datos sensibles | sensible data | sensitive data |
+| particular | particular | private / individual / specific |
+| obra social | social work | health insurance / insurer |
+| guardia | guard | emergency department (ED) |
+| idioma | idiom | language |
+
+### Requirements and API wording
+
+- **Requirement IDs** use the existing pattern: `FR-<AREA>-<NN>` for functional
+  requirements (e.g., `FR-PAT-01`) and `NFR-<NN>` for non-functional requirements. Keep
+  IDs stable once written; never reuse or renumber them.
+- **Requirement text** uses imperative present tense, one verifiable behavior per
+  requirement, and canonical terms — e.g., “Track appointment status: scheduled,
+  confirmed, completed, cancelled, no-show.” Avoid vague verbs such as `handle`,
+  `manage`, or `support` without a concrete behavior.
+- **REST resources** are plural nouns in `kebab-case` with no verbs in paths; nested
+  resources express ownership (`/api/v1/patients/{id}/notes`). JSON fields and query
+  parameters use `camelCase`.
+- **DTOs and API fields** use the same English names as the domain model (e.g.,
+  `patientId`, `startAt`, `birthDate`); do not expose Spanish field names.
 
 ---
 

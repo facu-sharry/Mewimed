@@ -12,11 +12,39 @@
 ### 1.1 Purpose
 The purpose of this project is to provide a comprehensive dental medical record system that allows dentists and administrative staff to efficiently manage patients, appointments, clinical notes, attachments, audit logs, and permissions. The system is designed to be modular, with a reusable common clinical core for other types of medical records and dentistry-specific modules (odontogram and treatments).
 
-### 1.2 Scope
+### 1.2 Motivation and delivery model
+
+Mewimed exists because Argentina lacks a **Free/Libre Software** clinical record system
+designed specifically for dental hospitals and dental practices. Comprehensive clinical
+record systems for general hospitals (often described as a *historia clínica integral*)
+have appeared in recent years and are being adopted in some centers, but:
+
+- they are not tailored to dentistry;
+- they are not genuinely Free/Libre Software: they are delivered through a
+  private–public arrangement, paid for by the state, and although described as
+  open-source, access to the source code must be requested (and, in the project owner's
+  experience, such requests go unanswered).
+
+The project aims to offer a genuinely free, modular, dental-capable alternative and to
+avoid the state–private vendor model. The intended collaboration and funding model is:
+
+1. **Develop as Free/Libre Software** — anyone may use, study, modify, and redistribute
+   the source code under the project license.
+2. **Request implementation at an institution** — a hospital, clinic, or other
+   institution that wants to adopt the system requests its implementation.
+3. **Donations and optional installation/maintenance fees** — donations are requested to
+   sustain the project; installation and maintenance may be charged when the institution
+   requires them.
+
+### 1.3 Scope
 The system is split into:
 
 - **Common clinical core:** patients, appointments, users, notes, files, audit, and permissions.
 - **Dental modules:** odontogram and treatments (built on top of the core).
+
+Module ownership is independent of delivery order: **Appointments are part of the common
+clinical core**, even though they are not essential for the initial release and will be
+developed later alongside the dental modules.
 
 We will gradually develop the app, since im only one developer for now, i will prioritize the core clinical features first, and then add the dental modules. The frontend will be built in Angular and will consume JSON placeholder data until the backend API is ready.
 
@@ -31,9 +59,9 @@ v0.2.0:
 - Java Spring Boot backend with REST API endpoints for the core clinical features.
 
 v0.3.0:
-- Odontogram module with tooth-by-tooth charting and history tracking.
-- Appointment scheduling and status tracking.
-- Treatment plan modules.
+- Odontogram module with tooth-by-tooth charting and history tracking (dental module).
+- Treatment plan modules (dental module).
+- Appointment scheduling and status tracking (common clinical core, delivered later).
 
 Out of scope (for now):
 - Billing / invoicing.
@@ -43,11 +71,11 @@ Out of scope (for now):
 - LLM-powered features (e.g., AI-assisted diagnosis or treatment recommendations).
 - Waiting room queue display (calling screen for waiting-room TVs).
 
-### 1.3 Intended audience
+### 1.4 Intended audience
 Product owner, developers (Angular frontend, Spring Boot backend), QA, and dentists acting
 as domain reviewers.
 
-### 1.4 Definitions
+### 1.5 Definitions
 | Term | Meaning |
 |------|---------|
 | Clinical core | Reusable domain layer: patients, appointments, users, notes, files, audit, permissions. |
@@ -188,6 +216,7 @@ Priority scale: **M** = Must, **S** = Should, **C** = Could.
 - [ ] Whether treatments carry pricing in v1.
 - [ ] Offline/file storage strategy for attachments.
 - [ ] Regulatory requirements (data residency, retention periods).
+- [ ] Free/Libre Software license selection for the project.
 
 ---
 

@@ -31,6 +31,8 @@ this file.
 
 ## Design principles
 
+See **Design principles** in `dev/design/architecture.md`.
+
 ## Repository layout
 
 - `dev/AGENTS.md` — agent behavior and project conventions.
