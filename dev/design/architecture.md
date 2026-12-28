@@ -45,7 +45,12 @@
 | `ClinicalRequest` | Request to another professional/service: referral or study order. |
 | `Attachment` | File linked to a care subject and optionally to an encounter or other record. |
 | `AuditEntry` | Immutable security/action log. |
-| `User` | Authenticated actor for authorship, permissions, and audit. |
+| `User` | Authenticated account for authorship, permissions, and audit. |
+| `Organization` | Institution or organizational unit (e.g., Facultad, Hospital, Carrera, Escuela). Hierarchy is optional via `parentOrganization`. |
+| `HealthcareService` | Care service offered by an organization (e.g., Cirugía I, Prótesis II, Ortodoncia). |
+| `Location` | Physical place where care occurs; can be shared by services. |
+| `Practitioner` | Person with formal responsibility in care or related services. Spanish UI label: **Personal**. Includes clinical and non-clinical roles (aligned with FHIR). |
+| `PractitionerRole` | Assignment of a `Practitioner` to an organization, service, location, role, and period. |
 
 **Relationships**
 - `CareSubject` is the central person record. `Appointment` and `Encounter` reference it.
@@ -56,6 +61,9 @@
   `AuditEntry`.
 - Dental records (`Treatment`, `OdontogramEntry`) reference core records and stay in the
   dental module.
+- `Organization` may contain other `Organization`s; `HealthcareService` belongs to an
+  organization; `PractitionerRole` links a `Practitioner` to organization, service,
+  location, role, and period.
 
 **Core rules**
 - `Appointment` is the scheduled slot. `Encounter` is the clinical care; both have
@@ -128,7 +136,51 @@
 - Multiple participants/locations may belong to one encounter or be split into related
   encounters according to institutional workflow.
 
-### 3.3 Reception vs. Admission (Project Decision)
+### 3.3 Organization and Service Structure
+
+One deployment can contain several `Organization` records under a parent organization.
+The hierarchy is optional and represents organizational structure, not data isolation or
+automatic permission inheritance.
+
+Example for a dentistry faculty:
+
+```text
+Organization: Facultad de Odontología
+├── Organization: Hospital Odontológico
+│   ├── HealthcareService: Cirugía I
+│   └── HealthcareService: Cirugía II
+    ...
+├── Organization: Carrera de Odontología
+│   ├── HealthcareService: Prótesis I
+│   ├── HealthcareService: Prótesis II
+│   └── HealthcareService: Estomatología IV
+    ...
+└── Organization: Escuela de Posgrado
+    ├── HealthcareService: Ortodoncia
+    └── HealthcareService: Especialidad en Cirugía Bucomaxilofacial
+    ...
+...
+```
+
+**Rules**
+- `Organization` hierarchy uses an optional parent relation (`parentOrganization`/`partOf`).
+- `HealthcareService` belongs to an `Organization` and may be offered at one or more
+  `Location`s.
+- `Location` is a physical place (consultorio, box, sala). Different services or
+  organizations may use the same location at different times.
+- A `Practitioner` is a person, not a login. `User` is the account; one person may have
+  one account and several `PractitionerRole`s.
+- `PractitionerRole` combines practitioner + organization + healthcare service + location
+  + role + active period. The same person may have roles in different organizations.
+- `Encounter.serviceProvider` references the responsible organization;
+  `Encounter.serviceType` references the healthcare service; `Encounter.location`
+  references the physical location.
+- Do not infer permissions from the organization tree. Record-level access and approval
+  rules are explicit.
+- Keep the hierarchy minimal and extend it only when reporting, ownership, or service
+  organization needs it (YAGNI).
+
+### 3.4 Reception vs. Admission (Project Decision)
 
 | Term | Meaning | Model / UI |
 |---|---|---|
@@ -139,7 +191,7 @@
 - Use `reception`, `checkIn`, or `administrativeIntake` for reception identifiers.
 - Do not create a separate administrative encounter for data entry (YAGNI).
 
-### 3.4 Encounter Boundaries and Extensions
+### 3.5 Encounter Boundaries and Extensions
 
 - A `Procedure` references the encounter where it was performed.
 - An encounter may originate from a request (`basedOn`) or have a clinical reason
@@ -154,7 +206,7 @@
 - Keep `EpisodeOfCare`, care teams, `EncounterHistory`, and `Communication` as optional
   extension points; build UI/workflow only when a concrete requirement exists (YAGNI).
 
-### 3.5 FHIR R5 Reference
+### 3.6 FHIR R5 Reference
 
 FHIR R5 is a conceptual reference only; do not implement FHIR resources or codes unless a
 requirement demands it.
@@ -162,6 +214,11 @@ requirement demands it.
 [Appointment](https://hl7.org/fhir/R5/appointment.html) ·
 [Encounter](https://hl7.org/fhir/R5/encounter.html) ·
 [EncounterHistory](https://hl7.org/fhir/R5/encounterhistory.html) ·
+[Organization](https://hl7.org/fhir/R5/organization.html) ·
+[HealthcareService](https://hl7.org/fhir/R5/healthcareservice.html) ·
+[Location](https://hl7.org/fhir/R5/location.html) ·
+[Practitioner](https://hl7.org/fhir/R5/practitioner.html) ·
+[PractitionerRole](https://hl7.org/fhir/R5/practitionerrole.html) ·
 [Procedure](https://hl7.org/fhir/R5/procedure.html) ·
 [ServiceRequest](https://hl7.org/fhir/R5/servicerequest.html) ·
 [EncounterStatus](https://hl7.org/fhir/R5/valueset-encounter-status.html) ·
@@ -332,6 +389,11 @@ src/app/
 | documento / DNI | **national ID** / **ID number** | |
 | nombre y apellido | **first name** / **last name** / **full name** | |
 | personal administrativo | **administrative staff** | |
+| personal / profesional | **Practitioner** / **Personal** | Aligned with FHIR scope: includes clinical and non-clinical roles. |
+| organización | **Organization** | Institution or organizational unit; optional hierarchy. |
+| servicio asistencial | **HealthcareService** | Service offered by an organization. |
+| ubicación / lugar | **Location** | Physical place where care occurs. |
+| rol del personal | **PractitionerRole** | Practitioner + organization + service + location + role + period. |
 | estado | **status** | Keep `subjectStatus` separate. |
 | archivar / eliminar | **archive** / **delete** | Archive preserves; delete is forbidden for clinical records. |
 | guardia | **emergency department (ED)** | |
